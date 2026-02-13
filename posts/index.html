@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feed | Community Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .glass-nav {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        .post-card {
+            background: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .create-btn {
+            background: linear-gradient(to right, #4f46e5, #7c3aed);
+        }
+
+        .liked-post {
+            color: #ef4444 !important;
+            font-weight: 700;
+        }
+
+        main { flex: 1; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900">
+
+    <!-- Top Navigation -->
+    <nav class="glass-nav sticky top-0 z-50 px-4 py-3">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-3 cursor-pointer">
+                <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-lg">
+                    <i class="bi bi-people-fill"></i>
+                </div>
+                <span class="text-xl font-bold tracking-tight text-indigo-900" id="userNameDisplay">User</span>
+            </div>
+
+            <div class="flex items-center space-x-4">
+                <div class="w-10 h-10 bg-indigo-200 rounded-full border-2 border-white overflow-hidden shadow-sm">
+                    <img id="navAvatar" src="" alt="User Avatar">
+                </div>
+                <button onclick="logout()" class="text-sm font-semibold text-gray-500 hover:text-red-500 transition-colors">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-4xl mx-auto p-4 md:p-6 space-y-6 w-full">
+        
+        <!-- Create Post Section -->
+        <section class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+            <form id="postForm" class="space-y-4">
+                <div class="flex items-start space-x-4">
+                    <div class="w-12 h-12 bg-gray-200 rounded-full shrink-0 overflow-hidden">
+                        <img id="formAvatar" src="" alt="Avatar">
+                    </div>
+                    <div class="flex-1 space-y-3">
+                        <h2 class="text-xs font-bold text-indigo-600 uppercase tracking-widest" id="formHeader">Create New Post</h2>
+                        <input 
+                            type="text" 
+                            id="title"
+                            placeholder="Title of your post" 
+                            required
+                            class="w-full bg-gray-50 border border-gray-100 rounded-xl py-2 px-4 focus:ring-2 focus:ring-indigo-400 outline-none font-bold text-lg"
+                        >
+                        <textarea 
+                            rows="3"
+                            id="description"
+                            placeholder="Share your thoughts..." 
+                            required
+                            class="w-full bg-gray-50 border border-gray-100 rounded-xl py-3 px-4 focus:ring-2 focus:ring-indigo-400 outline-none resize-none"
+                        ></textarea>
+                    </div>
+                </div>
+
+                <div class="flex justify-end items-center pt-2 border-t border-gray-50">
+                    <button 
+                        type="submit" 
+                        id="submitBtn"
+                        class="create-btn text-white font-bold py-2.5 px-8 rounded-xl shadow-lg hover:opacity-90 transition-all transform active:scale-95"
+                    >
+                        Post
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Feed Container -->
+        <div id="feed" class="output space-y-6">
+            <!-- Dynamic posts from JS -->
+        </div>
+
+    </main>
+
+    <footer class="bg-white border-t border-gray-100 mt-12 py-8 px-4">
+        <div class="max-w-4xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
+            <div class="flex items-center space-x-2 opacity-60">
+                <div class="w-8 h-8 bg-gray-800 rounded-lg flex items-center justify-center text-white font-bold">S</div>
+                <span class="font-bold text-gray-800 tracking-tight">SocialApp</span>
+            </div>
+            <p class="text-xs text-gray-400">© 2026 SocialApp Feed. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        let edit_post_index = null;
+        let currentUser = JSON.parse(localStorage.getItem("current_user"));
+
+        function getAvatarUrl(seed) {
+            return `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(seed)}`;
+        }
+
+        // Auth Check
+        if (!currentUser) {
+            window.location.href = "../login/index.html";
+        } else {
+            document.querySelector("#userNameDisplay").innerText = currentUser.name;
+            const userSeed = currentUser.email;
+            document.querySelector("#navAvatar").src = getAvatarUrl(userSeed);
+            document.querySelector("#formAvatar").src = getAvatarUrl(userSeed);
+        }
+
+        async function logout() {
+            const result = await Swal.fire({
+                title: 'Logout?',
+                text: "Are you sure you want to sign out?",
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#4f46e5',
+                cancelButtonColor: '#9ca3af',
+                confirmButtonText: 'Yes, logout'
+            });
+
+            if (result.isConfirmed) {
+                localStorage.removeItem("current_user");
+                window.location.href = "../login/index.html";
+            }
+        }
+
+        // Handle Post Submission
+        document.querySelector("#postForm").addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const title = document.querySelector('#title').value;
+            const description = document.querySelector('#description').value;
+            let all_post_array = JSON.parse(localStorage.getItem("posts")) || [];
+
+            if (edit_post_index !== null) {
+                // Update Logic
+                all_post_array[edit_post_index].title = title;
+                all_post_array[edit_post_index].description = description;
+                edit_post_index = null;
+                document.querySelector("#formHeader").innerText = "Create New Post";
+                document.querySelector("#submitBtn").innerText = "Post";
+                
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Updated!',
+                    text: 'Your post has been modified.',
+                    timer: 1500,
+                    showConfirmButton: false
+                });
+            } else {
+                // Create Logic
+                let new_post = {
+                    title: title,
+                    description: description,
+                    time: new Date().getTime(),
+                    createdBy: currentUser.email,
+                    authorName: currentUser.name,
+                    likes: []
+                };
+                all_post_array.unshift(new_post);
+                
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Posted!',
+                    text: 'Shared with the community.',
+                    timer: 1500,
+                    showConfirmButton: false
+                });
+            }
+            
+            localStorage.setItem("posts", JSON.stringify(all_post_array));
+            e.target.reset();
+            render_posts();
+        });
+
+        function like_post(postIndex) {
+            let all_posts = JSON.parse(localStorage.getItem("posts")) || [];
+            let currentPost = all_posts[postIndex];
+            const likedIndex = currentPost.likes.indexOf(currentUser.email);
+
+            if (likedIndex !== -1) {
+                currentPost.likes.splice(likedIndex, 1);
+            } else {
+                currentPost.likes.push(currentUser.email);
+            }
+
+            all_posts[postIndex] = currentPost;
+            localStorage.setItem("posts", JSON.stringify(all_posts));
+            render_posts();
+        }
+
+        function edit_post(postIndex) {
+            let all_posts = JSON.parse(localStorage.getItem("posts")) || [];
+            let post = all_posts[postIndex];
+
+            if (post.createdBy !== currentUser.email) {
+                Swal.fire({ icon: 'error', text: 'You can only edit your own posts.' });
+                return;
+            }
+
+            document.querySelector("#title").value = post.title;
+            document.querySelector("#description").value = post.description;
+            document.querySelector("#formHeader").innerText = "Editing Post";
+            document.querySelector("#submitBtn").innerText = "Update Post";
+
+            edit_post_index = postIndex;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        async function delete_post(postIndex) {
+            let all_posts = JSON.parse(localStorage.getItem("posts")) || [];
+            
+            if (all_posts[postIndex].createdBy !== currentUser.email) {
+                Swal.fire({ icon: 'error', text: 'You can only delete your own posts.' });
+                return;
+            }
+
+            const result = await Swal.fire({
+                title: 'Delete post?',
+                text: "This action cannot be undone.",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                cancelButtonColor: '#9ca3af',
+                confirmButtonText: 'Yes, delete it'
+            });
+
+            if (result.isConfirmed) {
+                all_posts.splice(postIndex, 1);
+                localStorage.setItem("posts", JSON.stringify(all_posts));
+                render_posts();
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Deleted',
+                    timer: 1000,
+                    showConfirmButton: false
+                });
+            }
+        }
+
+        function render_posts() {
+            const all_posts = JSON.parse(localStorage.getItem("posts")) || [];
+            const output = document.querySelector("#feed");
+            output.innerHTML = "";
+
+            if (all_posts.length === 0) {
+                output.innerHTML = `<div class="text-center py-10 text-gray-400">No posts yet. Be the first to share something!</div>`;
+                return;
+            }
+
+            all_posts.forEach((post, index) => {
+                const hasLiked = post.likes.includes(currentUser.email);
+                const postAvatar = getAvatarUrl(post.createdBy);
+
+                output.innerHTML += `
+                <article class="post-card p-6 border border-gray-100">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center overflow-hidden">
+                                <img src="${postAvatar}" alt="User">
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-gray-900">${post.authorName || post.createdBy}</h4>
+                                <p class="text-xs text-gray-500">${moment(post.time).fromNow()} • <span class="text-indigo-600 font-medium">Post</span></p>
+                            </div>
+                        </div>
+                        <div class="flex space-x-1">
+                            ${post.createdBy === currentUser.email ? `
+                                <button onclick="edit_post(${index})" class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button onclick="delete_post(${index})" class="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all">
+                                    <i class="bi bi-trash3"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                    <div class="space-y-3">
+                        <h3 class="text-lg font-bold text-gray-800 leading-tight">${post.title}</h3>
+                        <p class="text-gray-600 text-sm leading-relaxed">${post.description}</p>
+                        <div class="flex items-center space-x-6 pt-4 border-t border-gray-50">
+                            <button class="flex items-center space-x-2 transition-all transform active:scale-125 ${hasLiked ? "liked-post" : "text-gray-400"}" onclick="like_post(${index})">
+                                <i class="bi bi-hand-thumbs-up-fill"></i>
+                                <span class="font-bold text-sm">Like (${post.likes.length})</span>
+                            </button>
+                        </div>
+                    </div>
+                </article>
+                `;
+            });
+        }
+
+        render_posts();
+    </script>
+</body>
+</html>

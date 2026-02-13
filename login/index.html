@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome Back | Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #6f7aac 0%, #7d7486 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+
+        .input-group:focus-within label {
+            color: #4f46e5;
+            transform: translateY(-2px);
+        }
+
+        .input-field {
+            transition: all 0.3s ease;
+            border: 2px solid #e5e7eb;
+        }
+
+        .input-field:focus {
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+            outline: none;
+        }
+
+        .btn-gradient {
+            background: linear-gradient(to right, #4f46e5, #7c3aed);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-gradient:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.4);
+        }
+
+        .btn-gradient:active {
+            transform: translateY(0);
+        }
+
+        .btn-gradient:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="glass-card w-full max-w-md rounded-3xl p-8 md:p-10">
+        <div class="text-center mb-10">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-indigo-100 text-indigo-600 rounded-2xl mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+                </svg>
+            </div>
+            <h2 class="text-3xl font-bold text-gray-800">Welcome Back</h2>
+            <p class="text-gray-500 mt-2">Log in to your account to continue.</p>
+        </div>
+
+        <form id="loginForm" class="space-y-5">
+            <div class="input-group">
+                <label class="block text-sm font-semibold text-gray-700 mb-1 transition-all">Email Address</label>
+                <input type="email" id="email" name="email" placeholder="user@example.com" 
+                    class="input-field w-full px-4 py-3 rounded-xl text-gray-700 bg-gray-50"
+                    autocomplete="email">
+            </div>
+
+            <div class="input-group">
+                <div class="flex justify-between items-center mb-1">
+                    <label class="block text-sm font-semibold text-gray-700 transition-all">Password</label>
+                    <button type="button" id="forgotPassword" class="text-xs text-indigo-600 hover:underline">Forgot password?</button>
+                </div>
+                <input type="password" id="password" name="password" placeholder="••••••••" 
+                    class="input-field w-full px-4 py-3 rounded-xl text-gray-700 bg-gray-50"
+                    autocomplete="current-password">
+            </div>
+
+            <div class="flex items-center space-x-2 py-2">
+                <input type="checkbox" id="remember" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                <label for="remember" class="text-sm text-gray-600">
+                    Remember me on this device
+                </label>
+            </div>
+
+            <button type="submit" id="loginBtn" class="btn-gradient w-full py-4 rounded-xl text-white font-bold text-lg shadow-lg">
+                Log In
+            </button>
+        </form>
+
+        <div class="mt-8 text-center">
+            <p class="text-sm text-gray-500">
+                Don't have an account? 
+                <a href="../signup/index.html" class="text-indigo-600 font-semibold hover:text-indigo-500">Sign Up</a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Check if user is already logged in
+        document.addEventListener('DOMContentLoaded', function() {
+            let current_user = localStorage.getItem("current_user");
+            if (current_user) {
+                window.location.href = "../posts/index.html";
+            }
+        });
+
+        // --- LOGIN LOGIC ---
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const loginBtn = document.getElementById('loginBtn');
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+
+            if (!email || !password) {
+                Swal.fire({ icon: 'warning', text: 'Please fill all fields', confirmButtonColor: '#4f46e5' });
+                return;
+            }
+
+            loginBtn.disabled = true;
+            loginBtn.innerHTML = 'Processing...';
+
+            let all_users = JSON.parse(localStorage.getItem("users_data")) || [];
+            let user = all_users.find(u => u.email.toLowerCase() === email.toLowerCase());
+
+            if (user && user.password === password) {
+                localStorage.setItem("current_user", JSON.stringify(user));
+                await Swal.fire({
+                    icon: 'success',
+                    title: 'Welcome!',
+                    timer: 1500,
+                    showConfirmButton: false
+                });
+                window.location.href = "../posts/index.html";
+            } else {
+                Swal.fire({ icon: 'error', title: 'Error', text: 'Invalid email or password' });
+                loginBtn.disabled = false;
+                loginBtn.innerHTML = 'Log In';
+            }
+        });
+
+        // --- FORGOT PASSWORD LOGIC ---
+        document.getElementById('forgotPassword').addEventListener('click', async function() {
+            // Step 1: Ask for Email
+            const { value: email } = await Swal.fire({
+                title: 'Reset Password',
+                input: 'email',
+                inputLabel: 'Enter your registered email address',
+                inputPlaceholder: 'user@example.com',
+                showCancelButton: true,
+                confirmButtonColor: '#4f46e5'
+            });
+
+            if (!email) return;
+
+            let all_users = JSON.parse(localStorage.getItem("users_data")) || [];
+            let userIndex = all_users.findIndex(u => u.email.toLowerCase() === email.toLowerCase());
+
+            if (userIndex === -1) {
+                Swal.fire({ icon: 'error', text: 'User not found!' });
+                return;
+            }
+
+            const targetUser = all_users[userIndex];
+
+            // Step 2: Verification Question (Using their registered Name)
+            const { value: verifyName } = await Swal.fire({
+                title: 'Identity Verification',
+                text: `To verify it's you, please enter the "Full Name" used during registration.`,
+                input: 'text',
+                inputPlaceholder: 'Your full name',
+                showCancelButton: true,
+                confirmButtonColor: '#4f46e5'
+            });
+
+            if (verifyName && verifyName.toLowerCase() === targetUser.name.toLowerCase()) {
+                // Step 3: Enter New Password
+                const { value: newPassword } = await Swal.fire({
+                    title: 'Verification Successful',
+                    input: 'password',
+                    inputLabel: 'Enter your new password',
+                    inputPlaceholder: '••••••••',
+                    inputAttributes: {
+                        autocapitalize: 'off',
+                        autocorrect: 'off'
+                    },
+                    showCancelButton: true,
+                    confirmButtonColor: '#4f46e5'
+                });
+
+                if (newPassword) {
+                    if (newPassword.length < 6) {
+                        Swal.fire({ icon: 'error', text: 'Password must be at least 6 characters.' });
+                        return;
+                    }
+
+                    // Update the user's password in the array
+                    all_users[userIndex].password = newPassword;
+                    localStorage.setItem("users_data", JSON.stringify(all_users));
+
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Success',
+                        text: 'Password updated successfully! You can now log in.',
+                        confirmButtonColor: '#4f46e5'
+                    });
+                }
+            } else if (verifyName) {
+                Swal.fire({ icon: 'error', text: 'Name verification failed. Cannot reset password.' });
+            }
+        });
+    </script>
+</body>
+</html>
